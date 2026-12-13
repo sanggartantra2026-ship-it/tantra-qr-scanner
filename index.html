@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TANTRA QR SCANNER</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f8f6; font-family: Arial, sans-serif; color: #173e2b; }
+    main { max-width: 520px; margin: 30px auto; padding: 22px; background: white; border-radius: 18px; box-shadow: 0 5px 25px #0001; }
+    h1 { text-align: center; font-size: 25px; margin: 0 0 8px; }
+    p { text-align: center; line-height: 1.5; }
+    button { display: block; width: 100%; margin: 12px 0; padding: 15px; background: #116b40; color: white; border: 0; border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer; }
+    button.secondary { background: #52665a; }
+    #reader { width: 100%; margin-top: 14px; }
+    #status { padding: 14px; background: #f1f5f2; border-radius: 10px; overflow-wrap: anywhere; text-align: center; }
+    #result { display: none; padding: 15px; margin-top: 14px; background: #e1f4e9; border-radius: 12px; overflow-wrap: anywhere; }
+    #code { font-family: monospace; font-size: 15px; }
+    small { display: block; margin-top: 18px; text-align: center; color: #586b60; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>TANTRA QR SCANNER</h1>
+  <p>Gema di Langit Jingga — Uji pembacaan QR Code</p>
+  <button id="start">MULAI SCAN KAMERA</button>
+  <button id="stop" class="secondary" style="display:none">HENTIKAN KAMERA</button>
+  <button id="photo" class="secondary">BACA QR DARI FOTO</button>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div id="reader"></div>
+  <div id="status" role="status">Siap memindai. Gunakan Chrome dan izinkan kamera.</div>
+  <div id="result">
+    <strong>QR BERHASIL DIBACA</strong>
+    <p id="code"></p>
+    <button id="copy">SALIN ID QR</button>
+    <button id="again" class="secondary">SCAN LAGI</button>
+  </div>
+  <small>Mode uji coba: tidak terhubung ke database dan tidak mencatat kehadiran.</small>
+</main>
+<script>
+  const statusEl = document.getElementById('status');
+  const resultEl = document.getElementById('result');
+  const codeEl = document.getElementById('code');
+  const startBtn = document.getElementById('start');
+  const stopBtn = document.getElementById('stop');
+  let scanner = null;
+  let active = false;
+  let busy = false;
+  function message(s) { statusEl.textContent = s; }
+  async function stop() {
+    if (!scanner) return;
+    if (active) { try { await scanner.stop(); } catch (e) { console.warn(e); } }
+    try { scanner.clear(); } catch (e) { console.warn(e); }
+    scanner = null; active = false;
+    startBtn.style.display = 'block'; stopBtn.style.display = 'none';
+  }
+  async function found(value) {
+    if (busy) return;
+    busy = true;
+    await stop();
+    codeEl.textContent = value;
+    resultEl.style.display = 'block';
+    message('QR berhasil dibaca. Belum dilakukan validasi tiket.');
+    busy = false;
+  }
+  startBtn.addEventListener('click', async () => {
+    if (active || busy) return;
+    if (typeof Html5Qrcode === 'undefined') { message('Pustaka scanner belum termuat. Periksa internet lalu muat ulang.'); return; }
+    if (!window.isSecureContext) { message('Kamera memerlukan alamat HTTPS. Buka melalui GitHub Pages.'); return; }
+    resultEl.style.display = 'none';
+    message('Meminta izin kamera...');
+    scanner = new Html5Qrcode('reader', { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE], verbose: false });
+    try {
+      await scanner.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 230, height: 230 } }, found, () => {});
+      active = true;
+      startBtn.style.display = 'none'; stopBtn.style.display = 'block';
+      message('Arahkan kamera ke QR Code e-ticket TANTRA.');
+    } catch (e) { message('Kamera tidak dapat dibuka: ' + (e.message || String(e))); await stop(); }
+  });
+  stopBtn.addEventListener('click', async () => { await stop(); message('Kamera dihentikan.'); });
+  document.getElementById('photo').addEventListener('click', () => document.getElementById('file').click());
+  document.getElementById('file').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    await stop(); resultEl.style.display = 'none'; message('Membaca gambar QR...');
+    if (typeof Html5Qrcode === 'undefined') { message('Pustaka scanner belum termuat.'); return; }
+    const imageScanner = new Html5Qrcode('reader', { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE] });
+    try { const value = await imageScanner.scanFile(file, false); await found(value); }
+    catch (e) { message('QR belum terbaca. Gunakan foto yang tajam dan tidak terpotong.'); }
+    finally { try { imageScanner.clear(); } catch (e) {} event.target.value = ''; }
+  });
+  document.getElementById('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(codeEl.textContent); message('ID QR disalin.'); }
+    catch (e) { message('Tidak bisa menyalin otomatis. Tekan lama pada ID QR untuk menyalin.'); }
+  });
+  document.getElementById('again').addEventListener('click', () => { resultEl.style.display = 'none'; message('Siap memindai QR berikutnya.'); });
+</script>
+</body>
+</html>
