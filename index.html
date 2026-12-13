@@ -34,6 +34,9 @@
     <strong>QR BERHASIL DIBACA</strong>
     <p id="code"></p>
     <button id="copy">SALIN ID QR</button>
+    
+<button id="checkin">BUKA TANTRA CHECK-IN</button>
+
     <button id="again" class="secondary">SCAN LAGI</button>
   </div>
   <small>Mode uji coba: tidak terhubung ke database dan tidak mencatat kehadiran.</small>
@@ -95,6 +98,27 @@
     catch (e) { message('Tidak bisa menyalin otomatis. Tekan lama pada ID QR untuk menyalin.'); }
   });
   document.getElementById('again').addEventListener('click', () => { resultEl.style.display = 'none'; message('Siap memindai QR berikutnya.'); });
+  
+document.getElementById('checkin').addEventListener('click', async () => {
+  const kode = codeEl.textContent.trim();
+  if (!kode) {
+    alert('Scan QR terlebih dahulu.');
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(kode);
+  } catch (e) {
+    alert('ID QR belum berhasil disalin. Gunakan tombol SALIN ID QR.');
+    return;
+  }
+
+  window.open(
+    'https://script.google.com/macros/s/AKfycbx1uy5NgGcJgWjwe8FJfbKnQqWXw9_Z2maCZSB40w-tafA2bGIK7AFRcp6vlI_S6fwfVQ/exec',
+    '_blank'
+  );
+});
+
 </script>
 </body>
 </html>
