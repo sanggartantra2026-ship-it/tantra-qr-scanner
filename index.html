@@ -113,10 +113,14 @@ document.getElementById('checkin').addEventListener('click', async () => {
     return;
   }
 
-  window.open(
-    'https://script.google.com/macros/s/AKfycbx1uy5NgGcJgWjwe8FJfbKnQqWXw9_Z2maCZSB40w-tafA2bGIK7AFRcp6vlI_S6fwfVQ/exec',
-    '_blank'
-  );
+  
+const url = 'https://script.google.com/macros/s/AKfycbx1uy5NgGcJgWjwe8FJfbKnQqWXw9_Z2maCZSB40w-tafA2bGIK7AFRcp6vlI_S6fwfVQ/exec';
+
+window.open(
+  url + '?kode=' + encodeURIComponent(kode),
+  '_blank'
+);
+
 });
 
 </script>
